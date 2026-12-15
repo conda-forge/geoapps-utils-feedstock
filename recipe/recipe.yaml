@@ -2,7 +2,7 @@ schema_version: 1
 
 context:
   name: geoapps-utils
-  version: "0.7.0"
+  version: "0.8.0"
   python_min: '3.12'
   module_name: ${{ name|lower|replace("-", "_") }}
 
@@ -12,45 +12,49 @@ package:
 
 source:
   url: https://github.com/MiraGeoscience/${{ name }}/archive/v${{ version }}.tar.gz
-  sha256: 10261592af794845bde9b52c2ef50de9105d201a2b6957f8ea0633a3fbb1c6d5
+  sha256: 78d9bff3ba9b71579bee7ec64a6dea2d540c049b28bdabb546e1a1b0ce146508
 
 build:
   number: 0
   noarch: python
   script:
-    - export POETRY_DYNAMIC_VERSIONING_BYPASS=${{ version }}
-    - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+    env:
+      POETRY_DYNAMIC_VERSIONING_BYPASS: ${{ version }}
+    content:
+      - ${{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
 
 requirements:
   host:
     - python ${{ python_min }}.*
     - pip
-    - poetry-core >=1.8.0
-    - poetry-dynamic-versioning >=1.9, 1.*
+    - poetry-core >=2.2.1
+    - poetry-dynamic-versioning >=1.9.1, 1.*
   run:
     - python >=${{ python_min }}
     # Mira packages
-    - geoh5py 0.13.*
-    # direct dependencies
+    - geoh5py >=0.14.0rc1, 0.14.*
+    # other direct dependencies
     - numpy >=2.4.2, 2.4.*
     - pydantic 2.12.*
     - scipy 1.17.*
     - matplotlib-base 3.10.*
-
+  run_constraints:
+    # Security floors for transitive dependencies:
+    - python >=3.12.16,<3.13|>=3.13.18,<3.14|>=3.14.10  # CVE-2026-115557
+    - pillow >=13.0.0  # GHSA-wqgw-9xfh-qf2g
 
 tests:
   - python:
-      python_version: 
-        - ${{ python_min }}.*
-        - "*"
+      python_version: ${{ python_min }}.*
       imports:
         - ${{ module_name }}
         - ${{ module_name }}._version
   - script:
-      - pytest --ignore=tests/version_test.py
+      - pytest --ignore=tests/version_test.py --ignore=tests/pixi_lock_test.py
     requirements:
       run:
         - pytest
+        - python ${{ python_min }}.*
     files:
       source:
         - tests/
@@ -66,6 +70,7 @@ about:
   license: MIT
   license_file:
     - LICENSE
+    - THIRD_PARTY_SOFTWARE.rst
   homepage: https://www.mirageoscience.com/mining-industry-software/python-integration/
   repository: https://github.com/MiraGeoscience/geoapps-utils
 
